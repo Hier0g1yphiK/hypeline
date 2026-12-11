@@ -1,0 +1,25 @@
+{
+  "name": "hypeline",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "preview:filter": "node --env-file-if-exists=.env scripts/preview-filter.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hier0g1yphiK/hypeline.git"
+  },
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Hier0g1yphiK/hypeline/issues"
+  },
+  "homepage": "https://github.com/Hier0g1yphiK/hypeline#readme",
+  "private": true,
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "supabase": "^3.6.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
