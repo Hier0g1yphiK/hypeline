@@ -35,10 +35,13 @@ supabase/
       hype/score.ts            scoring + visibility rules
       dates.ts                 date precision (day / month / quarter / year / TBA)
       ics.ts                   iCalendar export (exact dates only), used by download + feed
+      notify.ts                who gets which reminder, when (+ tests)
+      webpush.ts               VAPID + RFC 8291 encryption on WebCrypto (+ RFC test vector)
       platforms.ts             short platform labels
       igdb/                    client (rate-limited), lookups, normalise, fetchUpcoming
     sync-games/                daily sync Edge Function
     ics-feed/                  subscribable calendar of a user's tracked games
+    send-notifications/        hourly push reminders + test push
 scripts/preview-filter.ts      tuning report straight from IGDB (no DB needed)
 ```
 
@@ -184,6 +187,60 @@ Production build:
 npm run build
 ```
 
+Serve the build on port 5173 (stop `npm run dev` first). The same origin keeps your existing
+sign-in, and magic links already redirect there:
+
+```bash
+npm run preview
+```
+
+## PWA, offline and push notifications
+
+**Install:** the production build is an installable PWA: Chrome/Edge "Install app",
+Android "Add to Home Screen", and on iOS Safari Share → Add to Home Screen. Icons are
+generated from one design by `npm run icons` (also writes `assets/icon-1024.png` for the
+Mac app).
+
+**Offline:** the service worker (`src/sw/sw.ts`) precaches the app shell and every page's
+code, and keeps IGDB covers and YouTube thumbnails (cache-first, size-capped). Your data
+(timeline, tracked games, settings) comes from the React Query cache saved in
+localStorage, so the app opens with your last-synced data and no network. The cache is
+cleared on sign-out. The service worker only runs in production builds, not `npm run dev`.
+To try it on demo data, run the line below, open it once, then stop the server and reload:
+
+```bash
+npm run preview:demo
+```
+
+**Notifications:** tracked games with an exact date trigger a reminder 1–7 days before
+and on release day, around 09:00 in each user's time zone. They're sent by the
+`send-notifications` Edge Function, run hourly by pg_cron, and encrypted end to end with
+Web Push (VAPID + aes128gcm, implemented on WebCrypto in
+`supabase/functions/_shared/webpush.ts`). One-time setup:
+
+1. Generate keys. The subject is the contact address push services can use about abuse:
+   ```bash
+   npm run vapid -- --subject mailto:you@example.com
+   ```
+   This writes `VAPID_*` to `supabase/functions/.env` and the public key to `.env` as
+   `VITE_VAPID_PUBLIC_KEY`. Re-running needs `--force`, and new keys cut off every
+   existing subscription.
+2. Push the secrets, apply the migration (adds `profiles.timezone` and the hourly job),
+   deploy the function, then rebuild the web app so it picks up the public key:
+   ```bash
+   npx supabase secrets set --env-file supabase/functions/.env
+   ```
+   ```bash
+   npx supabase db push --remote
+   ```
+   ```bash
+   npx supabase functions deploy send-notifications --use-api --no-verify-jwt
+   ```
+3. In the app: Settings → Notifications → **Turn on notifications**, then **Send a test**.
+
+iOS only delivers web push to Home Screen apps (iOS 16.4+), and the Settings screen says
+so when needed. Signing out unsubscribes the device.
+
 ### Frontend layout
 
 ```
@@ -195,7 +252,8 @@ src/
                   feed + tests), settings
   components/     Cover, Chip, GameRow, pickers, track buttons, icons
   lib/            env, supabase client, IGDB image URLs, date formatting, .ics helpers
-  platform/       web vs. Tauri differences (file saving, external links); Tauri lands in phase 6
+  platform/       web vs. Tauri differences (files, links, service worker, push); Tauri in phase 6
+  sw/             service worker: precache, image caching, push display
 ```
 
 The scoring and date code in `supabase/functions/_shared/` is imported as `@shared/…`,

@@ -21,6 +21,7 @@ import { filterGames, localToday } from '@/features/timeline/timeline.ts';
 import { IS_DEMO } from '@/lib/env.ts';
 import { downloadIcs, feedUrls } from '@/lib/ics.ts';
 import { copyText } from '@/platform/index.ts';
+import { NotificationSettings } from './NotificationSettings.tsx';
 
 /** Slider order: left = strictest. */
 const TIERS: { tier: HypeTier; label: string; blurb: string }[] = [
@@ -118,6 +119,10 @@ export function SettingsPage({ auth }: { auth: Extract<AuthState, { status: 'sig
           selected={p.platform_ids}
           onChange={(ids) => update.mutate({ platform_ids: ids })}
         />
+      </Section>
+
+      <Section id="notifications" title="Notifications" description="Reminders for the games you track.">
+        <NotificationSettings userId={userId} profile={p} />
       </Section>
 
       <Section

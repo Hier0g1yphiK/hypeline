@@ -23,6 +23,11 @@ export interface DataSource {
   setTracked(userId: string, gameId: number, tracked: boolean): Promise<void>;
   /** Release date changes for these games detected since `sinceIso`, newest first. */
   getDateChanges(gameIds: number[], sinceIso: string): Promise<DateChange[]>;
+  /** Store this device's push subscription (and the user's time zone, for 09:00 reminders). */
+  savePushSubscription(userId: string, sub: { endpoint: string; p256dh: string; auth: string }, timezone: string): Promise<void>;
+  deletePushSubscription(endpoint: string): Promise<void>;
+  /** Ask the server to push a sample notification to all of this user's devices. */
+  sendTestPush(): Promise<{ devices: number; ok: number }>;
 }
 
 export const DEFAULT_PROFILE: Omit<Profile, 'id'> = {
@@ -33,4 +38,5 @@ export const DEFAULT_PROFILE: Omit<Profile, 'id'> = {
   notify_day_of: true,
   onboarded_at: null,
   ics_token: null,
+  timezone: 'UTC',
 };

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { Suspense, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import { CalendarIcon, LogoMark, SettingsIcon, StarIcon, TimelineIcon } from '@/components/icons.tsx';
 import { IS_DEMO } from '@/lib/env.ts';
@@ -18,6 +18,7 @@ export function AppShell() {
   // New pages start at the top; Back/Forward (POP) keep the browser's restored position.
   const { pathname } = useLocation();
   const navType = useNavigationType();
+  const online = useOnline();
   useEffect(() => {
     if (navType !== 'POP') window.scrollTo(0, 0);
   }, [pathname, navType]);
@@ -54,7 +55,14 @@ export function AppShell() {
       </header>
 
       <main className="pb-[calc(env(safe-area-inset-bottom)+4.5rem)] md:pb-0">
-        <Outlet />
+        {!online && (
+          <div role="status" className="border-b border-amber-300/20 bg-amber-300/10 px-4 py-2 text-center text-xs text-amber-200">
+            You're offline. Showing your saved data; changes will sync when you reconnect.
+          </div>
+        )}
+        <Suspense fallback={<div className="grid min-h-[50dvh] place-items-center text-sm text-ink-faint">Loading…</div>}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <nav
@@ -79,4 +87,16 @@ export function AppShell() {
       </nav>
     </div>
   );
+}
+
+const subscribeOnline = (cb: () => void) => {
+  window.addEventListener('online', cb);
+  window.addEventListener('offline', cb);
+  return () => {
+    window.removeEventListener('online', cb);
+    window.removeEventListener('offline', cb);
+  };
+};
+function useOnline() {
+  return useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
 }

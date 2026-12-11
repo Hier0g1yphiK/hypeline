@@ -20,6 +20,7 @@ export function Cover({ imageId, name, className = '' }: { imageId: string | nul
 
   return (
     <img
+      crossOrigin="anonymous"
       src={igdbImage(imageId, 'cover_big')}
       srcSet={`${igdbImage(imageId, 'cover_big')} 1x, ${igdbImage(imageId, 'cover_big_2x')} 2x`}
       alt={`${name} cover art`}

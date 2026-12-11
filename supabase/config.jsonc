@@ -469,7 +469,8 @@
   // (x-cron-secret) instead of a JWT, so gateway JWT verification is off for it.
   "functions": {
     "sync-games": { "verify_jwt": false },
-    "ics-feed": { "verify_jwt": false }
+    "ics-feed": { "verify_jwt": false },
+    "send-notifications": { "verify_jwt": false }
   },
 
   "analytics": {

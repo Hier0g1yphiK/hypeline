@@ -82,5 +82,12 @@ export function createDemoSource(): DataSource {
         .filter((c) => want.has(c.game_id) && c.detected_at >= sinceIso)
         .sort((a, b) => b.detected_at.localeCompare(a.detected_at));
     },
+    async savePushSubscription() {
+      throw new Error('Notifications need the Supabase backend; not available in demo mode.');
+    },
+    async deletePushSubscription() {},
+    async sendTestPush() {
+      throw new Error('Notifications need the Supabase backend; not available in demo mode.');
+    },
   };
 }

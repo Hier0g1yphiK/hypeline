@@ -8,5 +8,8 @@ export const SUPABASE_PUBLISHABLE_KEY: string = import.meta.env.VITE_SUPABASE_PU
  */
 export const IS_DEMO = import.meta.env.VITE_DEMO === '1' || !SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY;
 
+/** Web push application server key (public). Empty until `npm run vapid` has been run. */
+export const VAPID_PUBLIC_KEY: string = import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '';
+
 /** Stand-in user id for demo mode. */
 export const DEMO_USER_ID = 'demo-user';

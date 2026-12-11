@@ -27,6 +27,7 @@ export function Trailer({ videoIds, title }: { videoIds: string[]; title: string
           <button type="button" onClick={() => setPlaying(true)} className="group absolute inset-0" aria-label={`Play ${title} trailer`}>
             <img
               src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`}
+              crossOrigin="anonymous"
               alt=""
               loading="lazy"
               className="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-100"
@@ -54,7 +55,7 @@ export function Trailer({ videoIds, title }: { videoIds: string[]; title: string
               aria-current={i === index}
               className={`relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg border ${i === index ? 'border-accent/70' : 'border-line opacity-70 hover:opacity-100'}`}
             >
-              <img src={`https://i.ytimg.com/vi/${v}/mqdefault.jpg`} alt="" loading="lazy" className="h-full w-full object-cover" />
+              <img src={`https://i.ytimg.com/vi/${v}/mqdefault.jpg`} crossOrigin="anonymous" alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { DEMO_USER_ID, IS_DEMO } from '@/lib/env.ts';
 import { supabase } from '@/lib/supabase.ts';
 import { createDemoSource } from './demoSource.ts';
+import { clearCache } from './queryClient.ts';
+import { unsubscribePush } from '@/platform/push.ts';
 import type { DataSource } from './source.ts';
 import { createSupabaseSource } from './supabaseSource.ts';
 import type { OverrideAction, Overrides, Profile, ProfilePatch, Tracked } from './types.ts';
@@ -35,7 +37,15 @@ export function useAuth(): AuthState {
 }
 
 export async function signOut() {
+  // This device shouldn't keep getting the signed-out user's reminders.
+  try {
+    const endpoint = await unsubscribePush();
+    if (endpoint) await source.deletePushSubscription(endpoint);
+  } catch {
+    /* best effort; the server also drops dead subscriptions */
+  }
   await supabase?.auth.signOut();
+  clearCache(); // cached queries hold this user's tracked games and settings
 }
 
 // ── Queries ────────────────────────────────────────────────────────────────

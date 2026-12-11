@@ -51,6 +51,8 @@ export interface Profile {
   onboarded_at: string | null;
   /** Secret for the subscribable .ics feed URL (null in demo mode). */
   ics_token: string | null;
+  /** IANA zone; reminders go out at 09:00 here. */
+  timezone: string;
 }
 
 export type ProfilePatch = Partial<Omit<Profile, 'id'>>;

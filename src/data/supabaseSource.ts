@@ -108,5 +108,24 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
           .order('detected_at', { ascending: false }),
       ) as DateChange[];
     },
+
+    async savePushSubscription(userId, s, timezone) {
+      must(await db.from('push_subscriptions').upsert({ user_id: userId, ...s }, { onConflict: 'endpoint' }));
+      must(await db.from('profiles').update({ timezone }).eq('id', userId));
+    },
+
+    async deletePushSubscription(endpoint) {
+      must(await db.from('push_subscriptions').delete().eq('endpoint', endpoint));
+    },
+
+    async sendTestPush() {
+      const { data, error } = await db.functions.invoke('send-notifications', { body: { test: true } });
+      if (error) {
+        // FunctionsHttpError carries the response; surface the function's own message.
+        const detail = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        throw new Error(detail?.error ?? error.message);
+      }
+      return data as { devices: number; ok: number };
+    },
   };
 }

@@ -72,7 +72,7 @@ function GameDetail({ game, userId }: { game: Game; userId: string }) {
       {/* Blurred cover backdrop */}
       {game.cover_image_id && (
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] overflow-hidden" aria-hidden>
-          <img src={igdbImage(game.cover_image_id, 'cover_big')} alt="" className="h-full w-full scale-125 object-cover opacity-25 blur-3xl" />
+          <img src={igdbImage(game.cover_image_id, 'cover_big')} crossOrigin="anonymous" alt="" className="h-full w-full scale-125 object-cover opacity-25 blur-3xl" />
           <div className="absolute inset-0 bg-gradient-to-b from-void/30 via-void/70 to-void" />
         </div>
       )}

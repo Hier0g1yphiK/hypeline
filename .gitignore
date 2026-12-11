@@ -10,3 +10,4 @@ reports/
 src-tauri/target/
 .DS_Store
 public/demo-data.json
+dist-demo

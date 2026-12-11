@@ -4,6 +4,19 @@
  * Phase 6 adds a Tauri implementation (native save dialog, notifications, tray).
  */
 
+/** True inside the Tauri macOS app. */
+export const isTauri = (): boolean => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
+/**
+ * Register the PWA service worker (offline shell, image cache, push).
+ * Not in Tauri: the app ships its files locally and uses native notifications.
+ */
+export async function registerServiceWorker(): Promise<void> {
+  if (isTauri() || !('serviceWorker' in navigator) || import.meta.env.DEV) return;
+  const { registerSW } = await import('virtual:pwa-register');
+  registerSW({ immediate: true });
+}
+
 /** Save a generated file. Browser: triggers a download. */
 export async function saveFile(filename: string, content: string, mime: string): Promise<void> {
   const url = URL.createObjectURL(new Blob([content], { type: mime }));
