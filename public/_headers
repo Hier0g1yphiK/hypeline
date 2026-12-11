@@ -1,0 +1,18 @@
+# Cloudflare static-assets headers (copied to dist/ by Vite).
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.igdb.com https://i.ytimg.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://images.igdb.com https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+# The service worker and its manifest must never be served stale, or updates stall.
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+# Hashed build output never changes.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

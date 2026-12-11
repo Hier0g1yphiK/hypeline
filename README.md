@@ -3,8 +3,8 @@
 Tracks the year's big, anticipated video game releases, filtered to your genres. It runs as
 an installable web app (PWA) and as a native macOS app (Tauri v2) from one React codebase.
 
-> **Status: phase 2** (web app: magic-link sign-in, onboarding, timeline with genre
-> filtering, hype-filter settings). Next: tracking and game detail pages.
+Live at <https://hypeline.hiero-apps.workers.dev>. The macOS app is built locally (see
+[macOS app](#macos-app)).
 
 ## How it works
 
@@ -129,7 +129,7 @@ hype_score = 10 · (interest + boost − penalty)
    ```bash
    npx supabase functions deploy ics-feed --use-api --no-verify-jwt
    ```
-   Optional: once the web app has a public address, `npx supabase secrets set APP_URL=https://…`
+   Optional: `npx supabase secrets set APP_URL=https://hypeline.hiero-apps.workers.dev`
    so calendar events link to the app's game page instead of IGDB.
 5. Let the daily cron find the function. In the dashboard SQL editor:
    ```sql
@@ -267,6 +267,31 @@ Apple Calendar, Google Calendar or Outlook. The feed holds tracked games with an
 release day, as all-day events. Each event's UID is stable per game, so a delay moves the
 existing event when the calendar app next refreshes. "Reset link" rotates the token and kills
 the old URL. A one-off `.ics` download is on the Calendar page and in Settings.
+
+## Deploying the web app
+
+The production site is an assets-only Cloudflare Worker serving `dist/`
+(`cloudflare.config.ts`). There's no server code: the browser talks to Supabase directly.
+
+```bash
+npx cf auth login     # once; cf keeps its own credentials
+npm run deploy        # typecheck + build, then cf deploy ./dist
+```
+
+- **URL:** <https://hypeline.hiero-apps.workers.dev>. `cf deploy` prints the version ID;
+  roll back from the dashboard (Workers & Pages → hypeline → Deployments).
+- **Env:** the `VITE_*` values in `.env` are baked in at build time, so deploy from a
+  checkout that has them. They're all public: the publishable key is protected by RLS.
+- **Routing:** `notFoundHandling: "single-page-application"` serves `index.html` for client
+  routes like `/calendar` and `/auth/callback`.
+- **Headers:** `public/_headers` sets the CSP (kept in step with the Mac app's in
+  `src-tauri/tauri.conf.json`), `no-cache` on `sw.js` and the manifest so updates aren't
+  stuck, and long-lived caching for hashed `/assets/*`.
+- **Auth:** the live URL is the Supabase `site_url`, and its `/auth/callback` is in
+  `additional_redirect_urls` (`supabase/config.jsonc`, applied with
+  `npx supabase config push`). A new domain needs adding there too.
+- **Custom domain:** add `domains` to the Worker in `cloudflare.config.ts` for a zone on
+  your account, then add the new URL to the Supabase auth URLs and `APP_URL`.
 
 ## macOS app
 

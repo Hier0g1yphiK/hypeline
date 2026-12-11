@@ -17,7 +17,8 @@
     "tauri": "tauri",
     "tauri:icons": "tauri icon assets/icon-1024.png",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build --target universal-apple-darwin"
+    "tauri:build": "tauri build --target universal-apple-darwin",
+    "deploy": "npm run build && cf deploy ./dist"
   },
   "repository": {
     "type": "git",
@@ -37,6 +38,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "cf": "^1.1.0",
     "supabase": "^3.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
