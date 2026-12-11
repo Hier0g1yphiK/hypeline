@@ -49,6 +49,8 @@ export interface Profile {
   notify_week_before: boolean;
   notify_day_of: boolean;
   onboarded_at: string | null;
+  /** Secret for the subscribable .ics feed URL (null in demo mode). */
+  ics_token: string | null;
 }
 
 export type ProfilePatch = Partial<Omit<Profile, 'id'>>;

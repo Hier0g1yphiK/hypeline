@@ -2,13 +2,12 @@ import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { Cover } from '@/components/Cover.tsx';
 import { StarIcon } from '@/components/icons.tsx';
-import { StarToggle } from '@/components/TrackButton.tsx';
+import { GameRow } from '@/components/GameRow.tsx';
 import { CHANGE_FEED_DAYS, useCatalogue, useDateChanges, useGames, useGamesByIds, useSetTracked, useTracked } from '@/data/hooks.ts';
 import type { DateChange, Game, Platform } from '@/data/types.ts';
 import { StateMessage } from '@/features/timeline/TimelinePage.tsx';
 import { localToday } from '@/features/timeline/timeline.ts';
-import { cardDate, countdown, longDate } from '@/lib/format.ts';
-import { PLATFORM_ORDER, PLATFORM_SHORT } from '@/lib/igdb.ts';
+import { countdown, longDate } from '@/lib/format.ts';
 import { describeChange, type ChangeKind } from './changes.ts';
 import { sortTracked } from './sortTracked.ts';
 
@@ -164,30 +163,19 @@ function TrackedRow({
   onUntrack: (id: number) => void;
 }) {
   const cd = countdown(game, today);
-  const plats = [...new Set(
-    game.platform_ids
-      .map((id) => platforms.get(id))
-      .filter((p): p is Platform => !!p && PLATFORM_ORDER.slice(0, 4).includes(p.slug))
-      .map((p) => PLATFORM_SHORT[p.slug] ?? p.name),
-  )];
   return (
-    <li className="relative flex items-center gap-3 p-3 hover:bg-surface-2/50">
-      <Cover imageId={game.cover_image_id} name={game.name} className="aspect-[3/4] w-12 shrink-0 rounded-md" />
-      <div className="min-w-0 flex-1">
-        <Link to={`/game/${game.id}`} className="block truncate font-semibold after:absolute after:inset-0">
-          {game.name}
-        </Link>
-        <p className="mt-0.5 truncate text-xs text-ink-muted">
-          {cardDate(game)}
-          {plats.length > 0 && <span className="text-ink-faint"> · {plats.join(' · ')}</span>}
-        </p>
-      </div>
-      {cd && (
-        <span className={`shrink-0 rounded-lg px-2.5 py-1 text-sm font-semibold tabular-nums ${cd.short === 'Out' ? 'bg-emerald-400/15 text-emerald-300' : 'bg-cyan/10 text-cyan'}`}>
-          {cd.short}
-        </span>
-      )}
-      <StarToggle tracked label={game.name} onToggle={() => onUntrack(game.id)} className="relative z-10 shrink-0" />
-    </li>
+    <GameRow
+      game={game}
+      platforms={platforms}
+      tracked
+      onToggleTrack={(id) => onUntrack(id)}
+      badge={
+        cd && (
+          <span className={`shrink-0 rounded-lg px-2.5 py-1 text-sm font-semibold tabular-nums ${cd.short === 'Out' ? 'bg-emerald-400/15 text-emerald-300' : 'bg-cyan/10 text-cyan'}`}>
+            {cd.short}
+          </span>
+        )
+      }
+    />
   );
 }

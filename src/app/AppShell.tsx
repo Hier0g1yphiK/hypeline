@@ -1,10 +1,11 @@
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
-import { LogoMark, SettingsIcon, StarIcon, TimelineIcon } from '@/components/icons.tsx';
+import { CalendarIcon, LogoMark, SettingsIcon, StarIcon, TimelineIcon } from '@/components/icons.tsx';
 import { IS_DEMO } from '@/lib/env.ts';
 
 const NAV: { to: string; label: string; icon: ReactNode }[] = [
   { to: '/', label: 'Timeline', icon: <TimelineIcon /> },
+  { to: '/calendar', label: 'Calendar', icon: <CalendarIcon /> },
   { to: '/tracked', label: 'Tracked', icon: <StarIcon /> },
   { to: '/settings', label: 'Settings', icon: <SettingsIcon /> },
 ];
@@ -60,7 +61,7 @@ export function AppShell() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-void/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
         aria-label="Main"
       >
-        <div className="grid grid-cols-3">
+        <div className="grid grid-cols-4">
           {NAV.map((n) => (
             <NavLink
               key={n.to}

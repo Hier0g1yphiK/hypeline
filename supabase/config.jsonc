@@ -468,7 +468,8 @@
   // Per-function settings. sync-games is called by pg_cron with a shared secret header
   // (x-cron-secret) instead of a JWT, so gateway JWT verification is off for it.
   "functions": {
-    "sync-games": { "verify_jwt": false }
+    "sync-games": { "verify_jwt": false },
+    "ics-feed": { "verify_jwt": false }
   },
 
   "analytics": {

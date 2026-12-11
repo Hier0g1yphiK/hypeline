@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { useAuth, useProfile, type AuthState } from '@/data/hooks.ts';
 import { AuthCallbackPage } from '@/features/auth/AuthCallbackPage.tsx';
+import { CalendarPage } from '@/features/calendar/CalendarPage.tsx';
 import { GameDetailPage } from '@/features/game/GameDetailPage.tsx';
 import { SignInPage } from '@/features/auth/SignInPage.tsx';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage.tsx';
@@ -47,6 +48,7 @@ function SignedIn({ auth }: { auth: Extract<AuthState, { status: 'signed-in' }> 
       <Route path="/onboarding" element={<OnboardingPage userId={auth.userId} />} />
       <Route element={onboarded || pathname === '/onboarding' ? <AppShell /> : <Navigate to="/onboarding" replace />}>
         <Route index element={<TimelinePage userId={auth.userId} />} />
+        <Route path="calendar" element={<CalendarPage userId={auth.userId} />} />
         <Route path="game/:id" element={<GameDetailPage userId={auth.userId} />} />
         <Route path="tracked" element={<TrackedPage userId={auth.userId} />} />
         <Route path="settings" element={<SettingsPage auth={auth} />} />

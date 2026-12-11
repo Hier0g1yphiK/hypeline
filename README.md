@@ -15,6 +15,8 @@ IGDB ──(Twitch app token, server-side only)──▶ sync-games Edge Functio
                                        Supabase Postgres (games, …)
                                                      ▲
                          React app (web PWA + Tauri) reads Supabase only
+
+Calendar apps ──webcal://…/ics-feed?token=<private>──▶ ics-feed Edge Function ──▶ tracked games
 ```
 
 - The IGDB client secret only ever exists in Supabase function secrets and your local `.env`
@@ -28,12 +30,15 @@ IGDB ──(Twitch app token, server-side only)──▶ sync-games Edge Functio
 supabase/
   migrations/                  schema, RLS, triggers, cron
   functions/
-    _shared/                   pure TS shared by Edge Functions, scripts and (soon) the frontend
+    _shared/                   pure TS shared by Edge Functions, scripts and the frontend
       hype/config.ts           ← tuning knobs: weights, boosts, tier thresholds, publishers
       hype/score.ts            scoring + visibility rules
       dates.ts                 date precision (day / month / quarter / year / TBA)
+      ics.ts                   iCalendar export (exact dates only), used by download + feed
+      platforms.ts             short platform labels
       igdb/                    client (rate-limited), lookups, normalise, fetchUpcoming
     sync-games/                daily sync Edge Function
+    ics-feed/                  subscribable calendar of a user's tracked games
 scripts/preview-filter.ts      tuning report straight from IGDB (no DB needed)
 ```
 
@@ -111,10 +116,17 @@ hype_score = 10 · (interest + boost − penalty)
    ```bash
    npx supabase secrets set --env-file supabase/functions/.env
    ```
-4. Deploy the sync function (bundled server-side, no Docker):
+4. Deploy the functions (bundled server-side, no Docker). Both skip gateway JWT checks on
+   purpose: cron and calendar apps can't send a Supabase session. `sync-games` checks
+   `x-cron-secret`, and `ics-feed` checks the per-user token in its URL.
    ```bash
    npx supabase functions deploy sync-games --use-api --no-verify-jwt
    ```
+   ```bash
+   npx supabase functions deploy ics-feed --use-api --no-verify-jwt
+   ```
+   Optional: once the web app has a public address, `npx supabase secrets set APP_URL=https://…`
+   so calendar events link to the app's game page instead of IGDB.
 5. Let the daily cron find the function. In the dashboard SQL editor:
    ```sql
    select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
@@ -178,14 +190,24 @@ npm run build
 src/
   app/            routes, auth/onboarding gate, app shell (header + mobile tab bar)
   data/           DataSource interface, Supabase + demo implementations, React Query hooks
-  features/       auth, onboarding, timeline (grouping logic + tests), game (detail page,
-                  trailer), tracked (list, countdowns, date-change feed + tests), settings
-  components/     Cover, Chip, pickers, track buttons, icons
-  lib/            env, supabase client, IGDB image URLs, date formatting
+  features/       auth, onboarding, timeline (grouping logic + tests), calendar (month grid +
+                  tests), game (detail page, trailer), tracked (list, countdowns, date-change
+                  feed + tests), settings
+  components/     Cover, Chip, GameRow, pickers, track buttons, icons
+  lib/            env, supabase client, IGDB image URLs, date formatting, .ics helpers
+  platform/       web vs. Tauri differences (file saving, external links); Tauri lands in phase 6
 ```
 
 The scoring and date code in `supabase/functions/_shared/` is imported as `@shared/…`,
 so the slider uses exactly the same rules as the sync.
+
+### Calendar export
+
+Settings → Calendar gives each user a private feed URL (`webcal://…/ics-feed?token=…`) for
+Apple Calendar, Google Calendar or Outlook. The feed holds tracked games with an **exact**
+release day, as all-day events. Each event's UID is stable per game, so a delay moves the
+existing event when the calendar app next refreshes. "Reset link" rotates the token and kills
+the old URL. A one-off `.ics` download is on the Calendar page and in Settings.
 
 ## macOS app
 

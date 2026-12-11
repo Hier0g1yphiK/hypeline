@@ -1,9 +1,9 @@
 import { HYPE_TIERS, type HypeTier } from '@shared/hype/config.ts';
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GenrePicker, PlatformPicker } from '@/components/Pickers.tsx';
 import { Link } from 'react-router';
 import { Cover } from '@/components/Cover.tsx';
-import { EyeOffIcon, PinIcon } from '@/components/icons.tsx';
+import { CopyIcon, DownloadIcon, EyeOffIcon, PinIcon } from '@/components/icons.tsx';
 import {
   signOut,
   useCatalogue,
@@ -12,12 +12,15 @@ import {
   useOverrides,
   useProfile,
   useSetOverride,
+  useTracked,
   useUpdateProfile,
   type AuthState,
 } from '@/data/hooks.ts';
-import type { OverrideAction } from '@/data/types.ts';
+import type { Catalogue, OverrideAction, Profile } from '@/data/types.ts';
 import { filterGames, localToday } from '@/features/timeline/timeline.ts';
 import { IS_DEMO } from '@/lib/env.ts';
+import { downloadIcs, feedUrls } from '@/lib/ics.ts';
+import { copyText } from '@/platform/index.ts';
 
 /** Slider order: left = strictest. */
 const TIERS: { tier: HypeTier; label: string; blurb: string }[] = [
@@ -117,6 +120,14 @@ export function SettingsPage({ auth }: { auth: Extract<AuthState, { status: 'sig
         />
       </Section>
 
+      <Section
+        id="calendar"
+        title="Calendar"
+        description="Put your tracked games' release days in Apple Calendar, Google Calendar or Outlook. Only exact dates are added; a game appears once its day is announced."
+      >
+        <CalendarSettings userId={userId} profile={p} catalogue={catalogue.data} />
+      </Section>
+
       <Section title="Pinned & hidden" description="Games you've forced on or off your timeline, whatever their hype score.">
         <OverridesList userId={userId} />
       </Section>
@@ -145,9 +156,9 @@ export function SettingsPage({ auth }: { auth: Extract<AuthState, { status: 'sig
   );
 }
 
-function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+function Section({ id, title, description, children }: { id?: string; title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="mt-10">
+    <section id={id} className="mt-10 scroll-mt-[calc(var(--header-h)+1rem)]">
       <h2 className="font-display text-base font-semibold">{title}</h2>
       {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
       <div className="mt-4">{children}</div>
@@ -196,5 +207,89 @@ function OverridesList({ userId }: { userId: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function CalendarSettings({ userId, profile, catalogue }: { userId: string; profile: Profile; catalogue: Catalogue }) {
+  const tracked = useTracked(userId);
+  const ids = [...(tracked.data?.keys() ?? [])];
+  const trackedGames = useGamesByIds(ids);
+  const update = useUpdateProfile(userId);
+  const [note, setNote] = useState<string | null>(null);
+  const urls = feedUrls(profile.ics_token);
+
+  // Arriving via /settings#calendar: scroll once the section exists.
+  useEffect(() => {
+    if (location.hash === '#calendar') document.getElementById('calendar')?.scrollIntoView({ block: 'start' });
+  }, []);
+
+  const flash = (msg: string) => {
+    setNote(msg);
+    setTimeout(() => setNote((n) => (n === msg ? null : n)), 4000);
+  };
+
+  const download = async () => {
+    const n = await downloadIcs(trackedGames.data ?? [], catalogue, 'Hypeline: tracked releases');
+    flash(n ? `Downloaded ${n} release${n === 1 ? '' : 's'}.` : 'None of your tracked games has an exact date yet.');
+  };
+
+  const resetLink = () => {
+    if (!confirm('Make a new private link? Calendars subscribed with the old link stop updating until you subscribe again.')) return;
+    update.mutate({ ics_token: crypto.randomUUID() }, { onSuccess: () => flash('New link created. The old one no longer works.') });
+  };
+
+  const btn = 'inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-sm text-ink-muted hover:border-line-strong hover:text-ink disabled:opacity-50';
+
+  return (
+    <div className="space-y-4 rounded-2xl border border-line bg-surface/50 p-4">
+      {urls ? (
+        <>
+          <div>
+            <p className="text-sm font-medium">Subscribe (stays in sync)</p>
+            <p className="mt-0.5 text-xs text-ink-faint">
+              Your calendar app checks this link every few hours, so delays and new dates appear on their own.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a href={urls.webcal} className="inline-flex items-center rounded-xl bg-accent px-3.5 py-2 text-sm font-semibold text-white shadow-glow hover:bg-accent/90">
+                Apple Calendar / Outlook
+              </a>
+              <a href={urls.google} target="_blank" rel="noreferrer" className={btn}>
+                Google Calendar
+              </a>
+            </div>
+          </div>
+          <div>
+            <label htmlFor="ics-url" className="text-xs text-ink-faint">Private link: anyone with it can see your tracked games</label>
+            <div className="mt-1 flex gap-2">
+              <input
+                id="ics-url"
+                readOnly
+                value={urls.https}
+                onFocus={(e) => e.currentTarget.select()}
+                className="min-w-0 flex-1 rounded-lg border border-line bg-void/60 px-3 py-2 font-mono text-xs text-ink-muted"
+              />
+              <button type="button" className={btn} onClick={async () => flash((await copyText(urls.https)) ? 'Link copied.' : 'Copy failed. Select the link and copy it.')}>
+                <CopyIcon width={15} height={15} /> Copy
+              </button>
+            </div>
+            <button type="button" onClick={resetLink} disabled={update.isPending} className="mt-2 text-xs text-ink-faint underline hover:text-ember">
+              Reset link
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className="text-sm text-ink-muted">Subscribing needs the Supabase backend, so it isn't available in demo mode. You can still download a file.</p>
+      )}
+
+      <div className="border-t border-line pt-4">
+        <p className="text-sm font-medium">One-off file</p>
+        <p className="mt-0.5 text-xs text-ink-faint">A snapshot of today's dates. It won't update if a game is delayed.</p>
+        <button type="button" onClick={download} disabled={ids.length === 0 || (ids.length > 0 && !trackedGames.data)} className={`${btn} mt-3`}>
+          <DownloadIcon width={15} height={15} /> Download .ics
+        </button>
+      </div>
+
+      {note && <p role="status" className="text-sm text-cyan">{note}</p>}
+    </div>
   );
 }

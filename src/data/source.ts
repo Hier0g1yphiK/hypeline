@@ -32,4 +32,5 @@ export const DEFAULT_PROFILE: Omit<Profile, 'id'> = {
   notify_week_before: true,
   notify_day_of: true,
   onboarded_at: null,
+  ics_token: null,
 };
