@@ -3,15 +3,21 @@
     "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2023", "DOM"],
-    "types": ["node"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "jsx": "react-jsx",
     "strict": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "skipLibCheck": true,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@shared/*": ["./supabase/functions/_shared/*"],
+      "@/*": ["./src/*"]
+    }
   },
-  "include": ["supabase/functions/_shared/**/*.ts", "scripts/**/*.ts"]
+  "include": ["src/**/*", "supabase/functions/_shared/**/*.ts", "scripts/**/*.ts", "vite.config.ts", "vitest.config.ts"]
 }

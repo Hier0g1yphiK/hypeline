@@ -3,7 +3,8 @@
 Tracks the year's big, anticipated video game releases, filtered to your genres. It runs as
 an installable web app (PWA) and as a native macOS app (Tauri v2) from one React codebase.
 
-> **Status: phase 1** (IGDB sync, schema, hype scoring). The UI arrives in phase 2.
+> **Status: phase 2** (web app: magic-link sign-in, onboarding, timeline with genre
+> filtering, hype-filter settings). Next: tracking and game detail pages.
 
 ## How it works
 
@@ -137,7 +138,55 @@ npm test
 npm run typecheck
 ```
 
-## Web app and macOS app
+## Web app
 
-These are documented as each phase lands: phase 2 adds the web app, phase 6 adds the Tauri `.app`/`.dmg` build and
-code-signing notes.
+```bash
+npm run dev
+```
+
+Opens on <http://localhost:5173>.
+
+- **With Supabase:** put `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env`
+  (Dashboard → Project Settings → API keys). Sign in with an emailed magic link, then
+  onboarding (genres, optional platforms) saves to your profile.
+  Open the link in the **same browser** you requested it from: sign-in uses PKCE, and the
+  verifier is stored in that browser. The hosted email sender is rate-limited (a few per
+  hour); add custom SMTP under Auth settings if you hit it.
+- **Demo mode (no Supabase yet):** leave those two empty. The app then reads
+  `public/demo-data.json` and keeps settings in the browser. Generate the file from live
+  IGDB with:
+  ```bash
+  npm run export:demo
+  ```
+  To use demo data even with Supabase configured, run it on its own port (5174), alongside
+  the normal dev server:
+  ```bash
+  npm run dev:demo
+  ```
+  Demo mode has no sync, so the "Recently delayed / changed" feed stays empty unless you
+  seed `hypeline.demo.dateChanges` in localStorage.
+
+Production build:
+
+```bash
+npm run build
+```
+
+### Frontend layout
+
+```
+src/
+  app/            routes, auth/onboarding gate, app shell (header + mobile tab bar)
+  data/           DataSource interface, Supabase + demo implementations, React Query hooks
+  features/       auth, onboarding, timeline (grouping logic + tests), game (detail page,
+                  trailer), tracked (list, countdowns, date-change feed + tests), settings
+  components/     Cover, Chip, pickers, track buttons, icons
+  lib/            env, supabase client, IGDB image URLs, date formatting
+```
+
+The scoring and date code in `supabase/functions/_shared/` is imported as `@shared/…`,
+so the slider uses exactly the same rules as the sync.
+
+## macOS app
+
+Documented in phase 6 (Tauri `.app`/`.dmg` build and code-signing notes).

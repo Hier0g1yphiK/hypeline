@@ -81,3 +81,10 @@ export function formatPeriod(p: Pick<Period, 'precision' | 'releaseDate'>): stri
       return `${y}`;
   }
 }
+
+/** Rebuild a Period from a stored (release_date, precision) pair. */
+export function periodFromStart(precision: DatePrecision | null, releaseDate: string | null): Period {
+  if (!precision || precision === 'tba' || !releaseDate) return { precision: 'tba', releaseDate: null, sortDate: null };
+  const [y, m, d] = releaseDate.split('-').map(Number) as [number, number, number];
+  return periodFrom(precision, { y, m, d, quarter: Math.floor((m - 1) / 3) + 1 });
+}

@@ -9,3 +9,4 @@ supabase/functions/.env
 reports/
 src-tauri/target/
 .DS_Store
+public/demo-data.json
