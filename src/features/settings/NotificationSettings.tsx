@@ -15,7 +15,7 @@ const SUPPORT_NOTE: Record<string, string> = {
   unsupported: "This browser can't receive push notifications.",
   'ios-install': 'On iPhone and iPad, add Hypeline to your Home Screen first (Share → Add to Home Screen), then open it from there to turn on notifications.',
   'dev-server': 'Push needs the service worker, which only runs in a production build: npm run build && npm run preview.',
-  tauri: 'The Mac app uses native notifications.',
+  tauri: 'This Mac gets native reminders from the app itself. See Mac app below.',
 };
 
 export function NotificationSettings({ userId, profile }: { userId: string; profile: Profile }) {

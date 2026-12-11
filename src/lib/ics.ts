@@ -15,12 +15,12 @@ function toIcsGames(games: Game[], catalogue: Catalogue): IcsGame[] {
   }));
 }
 
-/** Download a one-off .ics of these games (exact dates only). Returns how many events it held. */
-export async function downloadIcs(games: Game[], catalogue: Catalogue, name = 'Hypeline'): Promise<number> {
+/** Save a one-off .ics of these games (exact dates only). Returns how many events it held, or null if cancelled. */
+export async function downloadIcs(games: Game[], catalogue: Catalogue, name = 'Hypeline'): Promise<number | null> {
   const events = toIcsGames(games.filter(isExportable), catalogue);
   const body = buildIcs(events, { name, gameUrl: (id) => `${location.origin}/game/${id}` });
-  await saveFile('hypeline.ics', body, 'text/calendar;charset=utf-8');
-  return events.length;
+  const saved = await saveFile('hypeline.ics', body, 'text/calendar;charset=utf-8');
+  return saved ? events.length : null;
 }
 
 /** Subscription URLs for the ics-feed function. Null in demo mode (no backend). */

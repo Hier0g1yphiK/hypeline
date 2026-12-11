@@ -20,7 +20,8 @@ import type { Catalogue, OverrideAction, Profile } from '@/data/types.ts';
 import { filterGames, localToday } from '@/features/timeline/timeline.ts';
 import { IS_DEMO } from '@/lib/env.ts';
 import { downloadIcs, feedUrls } from '@/lib/ics.ts';
-import { copyText } from '@/platform/index.ts';
+import { copyText, isTauri } from '@/platform/index.ts';
+import { DesktopSettings } from './DesktopSettings.tsx';
 import { NotificationSettings } from './NotificationSettings.tsx';
 
 /** Slider order: left = strictest. */
@@ -124,6 +125,12 @@ export function SettingsPage({ auth }: { auth: Extract<AuthState, { status: 'sig
       <Section id="notifications" title="Notifications" description="Reminders for the games you track.">
         <NotificationSettings userId={userId} profile={p} />
       </Section>
+
+      {isTauri() && (
+        <Section id="mac" title="Mac app">
+          <DesktopSettings />
+        </Section>
+      )}
 
       <Section
         id="calendar"
@@ -235,6 +242,7 @@ function CalendarSettings({ userId, profile, catalogue }: { userId: string; prof
 
   const download = async () => {
     const n = await downloadIcs(trackedGames.data ?? [], catalogue, 'Hypeline: tracked releases');
+    if (n === null) return; // cancelled
     flash(n ? `Downloaded ${n} release${n === 1 ? '' : 's'}.` : 'None of your tracked games has an exact date yet.');
   };
 

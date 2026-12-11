@@ -17,8 +17,15 @@ export async function registerServiceWorker(): Promise<void> {
   registerSW({ immediate: true });
 }
 
-/** Save a generated file. Browser: triggers a download. */
-export async function saveFile(filename: string, content: string, mime: string): Promise<void> {
+/** Lazily loaded Tauri implementations (kept out of the web bundle's critical path). */
+export const tauri = () => import('./tauri.ts');
+
+/**
+ * Save a generated file. Browser: triggers a download. Mac app: native save panel.
+ * Resolves false if the user cancelled.
+ */
+export async function saveFile(filename: string, content: string, mime: string): Promise<boolean> {
+  if (isTauri()) return (await tauri()).saveFile(filename, content);
   const url = URL.createObjectURL(new Blob([content], { type: mime }));
   const a = document.createElement('a');
   a.href = url;
@@ -28,11 +35,13 @@ export async function saveFile(filename: string, content: string, mime: string):
   a.remove();
   // Give the browser a moment to start the download before revoking.
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return true;
 }
 
 /** Open an external URL (webcal:, https:) outside the app. */
 export function openExternal(url: string): void {
-  window.open(url, '_blank', 'noopener');
+  if (isTauri()) void tauri().then((t) => t.openExternal(url));
+  else window.open(url, '_blank', 'noopener');
 }
 
 export async function copyText(text: string): Promise<boolean> {

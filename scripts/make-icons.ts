@@ -6,10 +6,12 @@
  *   public/icons/maskable-512.png         full-bleed, logo inside the 80% safe zone
  *   public/icons/apple-touch-icon.png     180px full-bleed (iOS rounds it)
  *   public/icons/badge-96.png             Android notification badge (white on transparent)
- *   assets/icon-1024.png                  source for `tauri icon` in phase 6
+ *   assets/icon-1024.png                  macOS app icon source (Apple grid: 824px squircle, transparent margin)
+ *                                         → `npm run tauri:icons` makes src-tauri/icons from it
+ *   src-tauri/icons/tray@2x.png           menu bar template icon (black + alpha; macOS tints it)
  */
 import { Resvg } from '@resvg/resvg-js';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 /** The mark: a rising line ending in a cyan dot, on a violet glow. `scale` shrinks it about the centre. */
 function svg({ rounded, scale }: { rounded: boolean; scale: number }): string {
@@ -48,7 +50,20 @@ render(any, 192, 'public/icons/icon-192.png');
 render(any, 512, 'public/icons/icon-512.png');
 render(bleed, 512, 'public/icons/maskable-512.png');
 render(bleed, 180, 'public/icons/apple-touch-icon.png');
-render(svg({ rounded: false, scale: 0.8 }), 1024, 'assets/icon-1024.png');
+// macOS: the system doesn't mask icons, so draw the rounded square on Apple's grid
+// (824 × 824 in a 1024 canvas, corner radius ≈ 185) with transparent margins.
+const mac = svg({ rounded: true, scale: 0.92 })
+  .replace('viewBox="0 0 1024 1024">', 'viewBox="0 0 1024 1024"><g transform="translate(100 100) scale(0.8047)">')
+  .replace(/<\/svg>$/, '</g></svg>');
+render(mac, 1024, 'assets/icon-1024.png');
+
+// Menu bar: 22pt tall @2x. Template images use only the alpha channel.
+mkdirSync('src-tauri/icons', { recursive: true });
+const tray = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44">
+  <path d="M7 30 L17 20 L24 25.5 L35 14.5" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="36" cy="13.5" r="4" fill="#000"/>
+</svg>`;
+render(tray, 44, 'src-tauri/icons/tray@2x.png');
 
 // Android tints the badge itself and only uses its alpha channel.
 const badge = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">

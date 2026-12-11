@@ -1,5 +1,5 @@
 import { DEFAULT_PROFILE, type DataSource } from './source.ts';
-import type { Catalogue, DateChange, Game, OverrideAction, Overrides, Profile } from './types.ts';
+import type { Catalogue, DateChange, Game, OverrideAction, Overrides, Profile, SentNotification } from './types.ts';
 
 interface DemoData extends Catalogue {
   generated_at: string;
@@ -11,6 +11,7 @@ const OVERRIDES_KEY = 'hypeline.demo.overrides';
 const TRACKED_KEY = 'hypeline.demo.tracked';
 /** Demo has no sync, so no real date changes. Tests/dev can seed some under this key. */
 const CHANGES_KEY = 'hypeline.demo.dateChanges';
+const SENT_KEY = 'hypeline.demo.notificationsSent';
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -86,6 +87,15 @@ export function createDemoSource(): DataSource {
       throw new Error('Notifications need the Supabase backend; not available in demo mode.');
     },
     async deletePushSubscription() {},
+    async getSentNotifications(_userId, sinceDate) {
+      return readJson<SentNotification[]>(SENT_KEY, []).filter((r) => r.release_date >= sinceDate);
+    },
+    async recordNotifications(_userId, rows) {
+      const all = readJson<SentNotification[]>(SENT_KEY, []);
+      const key = (r: SentNotification) => `${r.game_id}|${r.kind}|${r.release_date}`;
+      const seen = new Set(all.map(key));
+      writeJson(SENT_KEY, [...all, ...rows.filter((r) => !seen.has(key(r)))]);
+    },
     async sendTestPush() {
       throw new Error('Notifications need the Supabase backend; not available in demo mode.');
     },

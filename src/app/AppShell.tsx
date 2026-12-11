@@ -25,8 +25,13 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh [--header-h:3.5rem]">
-      <header className="sticky top-0 z-30 border-b border-line bg-void/75 pt-[calc(env(safe-area-inset-top)+var(--titlebar-inset))] backdrop-blur-xl">
-        <div className="mx-auto flex h-[var(--header-h)] w-full max-w-7xl items-center gap-3 px-4 sm:px-6">
+      {/* In the Mac app the header doubles as the title bar: empty space drags the window,
+          and the left padding (html.tauri, see index.css) clears the traffic lights. */}
+      <header
+        data-tauri-drag-region
+        className="sticky top-0 z-30 border-b border-line bg-void/75 pt-[calc(env(safe-area-inset-top)+var(--titlebar-inset))] backdrop-blur-xl"
+      >
+        <div data-tauri-drag-region className="app-header-row mx-auto flex h-[var(--header-h)] w-full max-w-7xl items-center gap-3 px-4 sm:px-6">
           <NavLink to="/" className="flex items-center gap-2" aria-label="Hypeline home">
             <span className="grid size-8 place-items-center rounded-xl border border-accent/40 bg-accent/10 text-accent-soft shadow-[0_0_24px_-6px_rgb(139_108_255/0.8)]">
               <LogoMark width={18} height={18} />

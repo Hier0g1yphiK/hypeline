@@ -9,6 +9,7 @@ import {
   type Overrides,
   type Profile,
   type ProfilePatch,
+  type SentNotification,
   type Tracked,
 } from './types.ts';
 
@@ -116,6 +117,21 @@ export function createSupabaseSource(db: SupabaseClient): DataSource {
 
     async deletePushSubscription(endpoint) {
       must(await db.from('push_subscriptions').delete().eq('endpoint', endpoint));
+    },
+
+    async getSentNotifications(userId, sinceDate) {
+      return must(
+        await db.from('notifications_sent').select('game_id,kind,release_date').eq('user_id', userId).gte('release_date', sinceDate),
+      ) as SentNotification[];
+    },
+
+    async recordNotifications(userId, rows) {
+      if (!rows.length) return;
+      must(
+        await db
+          .from('notifications_sent')
+          .upsert(rows.map((r) => ({ user_id: userId, ...r })), { onConflict: 'user_id,game_id,kind,release_date', ignoreDuplicates: true }),
+      );
     },
 
     async sendTestPush() {

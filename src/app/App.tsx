@@ -7,6 +7,7 @@ import { AuthCallbackPage } from '@/features/auth/AuthCallbackPage.tsx';
 import { SignInPage } from '@/features/auth/SignInPage.tsx';
 import { StateMessage, TimelinePage } from '@/features/timeline/TimelinePage.tsx';
 import { AppShell } from './AppShell.tsx';
+import { DesktopSync, DragStrip, TauriShell } from './DesktopBridge.tsx';
 
 // The timeline is the landing page and ships in the main bundle; other pages load on demand
 // (and are precached by the service worker, so they still open offline).
@@ -22,6 +23,7 @@ export function App() {
   return (
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <BrowserRouter>
+        <TauriShell />
         <Routes>
           <Route path="/auth/callback" element={<AuthCallbackPage />} />
           <Route path="*" element={<AuthGate />} />
@@ -48,6 +50,7 @@ function SignedIn({ auth }: { auth: Extract<AuthState, { status: 'signed-in' }> 
 
   return (
     <Suspense fallback={<Splash />}>
+      <DesktopSync userId={auth.userId} />
       <Routes>
         <Route path="/onboarding" element={<OnboardingPage userId={auth.userId} />} />
         <Route element={onboarded || pathname === '/onboarding' ? <AppShell /> : <Navigate to="/onboarding" replace />}>
@@ -64,5 +67,10 @@ function SignedIn({ auth }: { auth: Extract<AuthState, { status: 'signed-in' }> 
 }
 
 function Splash() {
-  return <div className="grid min-h-dvh place-items-center text-ink-faint">Loading…</div>;
+  return (
+    <div className="grid min-h-dvh place-items-center text-ink-faint">
+      <DragStrip />
+      Loading…
+    </div>
+  );
 }

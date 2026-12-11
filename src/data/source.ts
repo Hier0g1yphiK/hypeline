@@ -6,7 +6,7 @@
  *   (from `npm run export:demo`) and keeps the profile in localStorage. Lets the UI
  *   run before a Supabase project exists. Never used in a configured build.
  */
-import type { Catalogue, DateChange, Game, OverrideAction, Overrides, Profile, ProfilePatch, Tracked } from './types.ts';
+import type { Catalogue, DateChange, Game, OverrideAction, Overrides, Profile, ProfilePatch, SentNotification, Tracked } from './types.ts';
 
 export interface DataSource {
   readonly kind: 'supabase' | 'demo';
@@ -28,6 +28,9 @@ export interface DataSource {
   deletePushSubscription(endpoint: string): Promise<void>;
   /** Ask the server to push a sample notification to all of this user's devices. */
   sendTestPush(): Promise<{ devices: number; ok: number }>;
+  /** Reminders already sent (by web push or the Mac app) for releases on/after `sinceDate`. */
+  getSentNotifications(userId: string, sinceDate: string): Promise<SentNotification[]>;
+  recordNotifications(userId: string, rows: SentNotification[]): Promise<void>;
 }
 
 export const DEFAULT_PROFILE: Omit<Profile, 'id'> = {

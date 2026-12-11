@@ -1,3 +1,4 @@
+import { DragStrip } from '@/app/DesktopBridge.tsx';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { GenrePicker, PlatformPicker } from '@/components/Pickers.tsx';
@@ -37,6 +38,7 @@ export function OnboardingPage({ userId }: { userId: string }) {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+var(--titlebar-inset)+2rem)]">
+      <DragStrip />
       <div className="flex items-center gap-2 text-accent-soft">
         <LogoMark width={20} height={20} />
         <span className="text-sm font-medium tracking-wide">Hypeline</span>

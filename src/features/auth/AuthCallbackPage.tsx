@@ -1,3 +1,4 @@
+import { DragStrip } from '@/app/DesktopBridge.tsx';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { supabase } from '@/lib/supabase.ts';
@@ -30,6 +31,7 @@ export function AuthCallbackPage() {
 
   return (
     <div className="grid min-h-dvh place-items-center px-6 text-center">
+      <DragStrip />
       {error ? (
         <div>
           <p className="font-display text-lg font-semibold">Couldn't sign you in</p>

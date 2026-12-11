@@ -103,6 +103,7 @@ function Calendar({
   const onDownload = async () => {
     const trackedGames = games.filter((g) => tracked.has(g.id));
     const n = await downloadIcs(trackedGames, catalogue, 'Hypeline: tracked releases');
+    if (n === null) return; // cancelled
     setDownloadNote(
       n === 0
         ? 'None of your tracked games has an exact date yet, so the file is empty.'

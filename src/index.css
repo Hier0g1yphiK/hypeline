@@ -69,3 +69,19 @@ body {
     animation-duration: 0ms !important;
   }
 }
+
+/* macOS app (Tauri overlay title bar): keep the logo clear of the traffic lights. */
+html.tauri .app-header-row {
+  padding-left: 100px;
+  max-width: none;
+}
+html.tauri body {
+  /* Native feel: no rubber-band overscroll revealing the window background. */
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.tauri :is(input, textarea, [contenteditable], p, h1, h2, h3, li) {
+  -webkit-user-select: text;
+  user-select: text;
+}

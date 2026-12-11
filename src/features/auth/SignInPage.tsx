@@ -1,9 +1,11 @@
+import { DragStrip } from '@/app/DesktopBridge.tsx';
 import { useState, type FormEvent } from 'react';
 import { LogoMark } from '@/components/icons.tsx';
 import { supabase } from '@/lib/supabase.ts';
+import { isTauri } from '@/platform/index.ts';
 
-/** Where the magic link lands. Tauri overrides this with hypeline://auth/callback in phase 6. */
-export const authRedirectUrl = () => `${window.location.origin}/auth/callback`;
+/** Where the magic link returns. The Mac app uses its URL scheme (allow-listed in Supabase Auth). */
+export const authRedirectUrl = () => (isTauri() ? 'hypeline://auth/callback' : `${window.location.origin}/auth/callback`);
 
 export function SignInPage() {
   const [email, setEmail] = useState('');
@@ -22,6 +24,7 @@ export function SignInPage() {
 
   return (
     <div className="grid min-h-dvh place-items-center px-6">
+      <DragStrip />
       <div className="w-full max-w-sm">
         <div className="mb-10 flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-2xl border border-accent/40 bg-accent/10 text-accent-soft shadow-glow">
@@ -37,7 +40,8 @@ export function SignInPage() {
           <div className="rounded-2xl border border-line bg-surface/70 p-6">
             <p className="font-display text-lg font-semibold">Check your inbox</p>
             <p className="mt-2 text-sm text-ink-muted">
-              We sent a sign-in link to <span className="text-ink">{email}</span>. Open it on this device.
+              We sent a sign-in link to <span className="text-ink">{email}</span>.{' '}
+              {isTauri() ? 'Open it on this Mac and it will bring you back to Hypeline.' : 'Open it on this device.'}
             </p>
             <button type="button" onClick={() => setState('idle')} className="mt-5 text-sm text-accent-soft hover:underline">
               Use a different email

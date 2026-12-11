@@ -43,6 +43,7 @@ supabase/
     ics-feed/                  subscribable calendar of a user's tracked games
     send-notifications/        hourly push reminders + test push
 scripts/preview-filter.ts      tuning report straight from IGDB (no DB needed)
+src-tauri/                     macOS app shell (Tauri v2): tray, menus, deep links
 ```
 
 ## 1. IGDB credentials (Twitch)
@@ -252,7 +253,7 @@ src/
                   feed + tests), settings
   components/     Cover, Chip, GameRow, pickers, track buttons, icons
   lib/            env, supabase client, IGDB image URLs, date formatting, .ics helpers
-  platform/       web vs. Tauri differences (files, links, service worker, push); Tauri in phase 6
+  platform/       web vs. Tauri differences (files, links, service worker, push, tray)
   sw/             service worker: precache, image caching, push display
 ```
 
@@ -269,4 +270,105 @@ the old URL. A one-off `.ics` download is on the Calendar page and in Settings.
 
 ## macOS app
 
-Documented in phase 6 (Tauri `.app`/`.dmg` build and code-signing notes).
+A Tauri v2 shell around the same frontend. Native code is in `src-tauri/src/lib.rs`, and
+the frontend's native calls all go through `src/platform/` (`tauri.ts` is only loaded
+inside the app). Features:
+
+- **Menu bar countdown**: e.g. `Fable · 12d`, with a dropdown of your next 5 tracked
+  releases plus "Open Hypeline" and "Quit". It updates when tracking changes and at
+  midnight.
+- **Close to menu bar**: the red button and ⌘W hide the window; ⌘Q quits; clicking the
+  Dock icon brings it back. Size and position are remembered.
+- **Native reminders**: the same rules as web push (`_shared/notify.ts`), sent by the
+  app while it runs. They're recorded in `notifications_sent`, so you never get both a
+  web push and a Mac notification for the same release.
+- **Open at login** (Settings → Mac app): starts hidden in the menu bar.
+- **Overlay title bar**, an Edit menu (so copy/paste work), and ⌘1/⌘2/⌘3 for Timeline,
+  Calendar, Tracked. ⌘, opens Settings.
+- **Sign-in by deep link**: in the app, the magic link points at
+  `hypeline://auth/callback` (already in the Supabase redirect allow-list). Opening the
+  email on the same Mac hands the code back to the app, which finishes sign-in.
+- **.ics export** uses a native save panel; external links open in your browser.
+
+### Prerequisites
+
+- Xcode Command Line Tools (`xcode-select --install`)
+- Rust via [rustup](https://rustup.rs), plus both Mac targets for universal builds:
+  ```bash
+  rustup target add aarch64-apple-darwin x86_64-apple-darwin
+  ```
+
+### Develop
+
+```bash
+npm run tauri:dev
+```
+
+This starts Vite on 5173 and opens the app against it, with hot reload. Deep links don't
+work in dev, because macOS only routes `hypeline://` to an installed app bundle. To sign
+in during development, build once and install that copy (below), or sign in on the web.
+
+### Build
+
+```bash
+npm run tauri:build
+```
+
+This makes a universal (Apple Silicon + Intel) build:
+
+- `src-tauri/target/universal-apple-darwin/release/bundle/macos/Hypeline.app`
+- `src-tauri/target/universal-apple-darwin/release/bundle/dmg/Hypeline_<version>_universal.dmg`
+
+If the DMG step fails with `Finder got an error: AppleEvent timed out`, macOS blocked the
+script that arranges the DMG window. Allow your terminal under System Settings → Privacy &
+Security → Automation → Finder and build again. Or build the DMG without the layout step
+(the `.app` is already built):
+
+```bash
+cd src-tauri/target/universal-apple-darwin/release/bundle/dmg
+STAGE=$(mktemp -d) && cp -R ../macos/Hypeline.app "$STAGE/"
+./bundle_dmg.sh --volname Hypeline --app-drop-link 430 190 --skip-jenkins Hypeline_0.1.0_universal.dmg "$STAGE"
+```
+
+App icons come from `assets/icon-1024.png`. After changing the design, run
+`npm run icons` then `npm run tauri:icons`.
+
+### Running it unsigned
+
+The build isn't signed or notarised, so Gatekeeper blocks the first launch. Either
+right-click **Hypeline.app → Open → Open** once, or clear the quarantine flag after
+copying it to Applications:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Hypeline.app
+```
+
+### Signing and notarisation (for sharing builds)
+
+Needs a paid Apple Developer account.
+
+1. In Xcode → Settings → Accounts, create a **Developer ID Application** certificate. Find
+   its name:
+   ```bash
+   security find-identity -v -p codesigning
+   ```
+2. Create an app-specific password at <https://account.apple.com> (Sign-In and Security →
+   App-Specific Passwords).
+3. Build with these set in your shell (never commit them). Tauri signs the app with the
+   hardened runtime, submits it to Apple's notary service, and staples the ticket:
+   ```bash
+   export APPLE_SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)"
+   export APPLE_ID="you@example.com"
+   export APPLE_PASSWORD="<app-specific password>"
+   export APPLE_TEAM_ID="TEAMID"
+   npm run tauri:build
+   ```
+4. Check the result:
+   ```bash
+   spctl -a -vvv -t install src-tauri/target/universal-apple-darwin/release/bundle/macos/Hypeline.app
+   ```
+   It should report `source=Notarized Developer ID`.
+
+The bundle identifier is `app.hypeline.mac` (`src-tauri/tauri.conf.json`). Change it
+before your first signed release if you own a domain: notarisation and the login item
+are tied to it.

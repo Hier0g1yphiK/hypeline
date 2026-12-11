@@ -63,6 +63,13 @@ export type Overrides = Map<number, OverrideAction>;
 /** game_id → when it was starred (ISO). */
 export type Tracked = Map<number, string>;
 
+/** A row of `public.notifications_sent` (dedupes reminders across devices). */
+export interface SentNotification {
+  game_id: number;
+  kind: 'week_before' | 'day_of';
+  release_date: string;
+}
+
 /** A row of `public.release_date_changes`. */
 export interface DateChange {
   id: number;
